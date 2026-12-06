@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hillproof</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #fbfbf9;
+      color: #000;
+      font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: 100svh;
+      padding-block: 48px clamp(48px, 23vh, 240px);
+    }
+
+    main {
+      width: min(52rem, calc(100% - clamp(80px, 28vw, 400px)));
+      margin: auto auto 0;
+    }
+
+    h1 {
+      max-width: 27em;
+      margin: 0;
+      font-size: clamp(20px, 2vw, 26px);
+      font-weight: 400;
+      line-height: 1.2;
+      letter-spacing: -.015em;
+      text-wrap: balance;
+    }
+
+    p {
+      max-width: 38em;
+      margin: 12px 0 0;
+      color: #5a5a55;
+      font-size: clamp(15px, 1.15vw, 16px);
+      line-height: 1.5;
+      text-wrap: pretty;
+    }
+
+    .goal { margin-top: 16px; }
+
+    .contact {
+      display: inline-block;
+      margin-top: 16px;
+      border-bottom: 1px solid rgb(0 0 0 / 30%);
+      color: inherit;
+      font-size: 13px;
+      text-decoration: none;
+    }
+
+    .contact:hover { border-bottom-color: #000; }
+    .contact:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+
+    .horizon {
+      display: flex;
+      align-items: flex-end;
+      margin-top: clamp(18px, 3.5vh, 32px);
+    }
+
+    .horizon span {
+      border-bottom: 1px solid #000;
+      transform-origin: left center;
+    }
+
+    .horizon svg {
+      display: block;
+      flex: none;
+      width: clamp(96px, 16vw, 176px);
+      height: auto;
+    }
+
+    .before { flex: 66 1 0; }
+    .after { flex: 34 1 0; }
+
+    @keyframes grow {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
+    @keyframes draw {
+      from { stroke-dashoffset: 1; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .before { animation: grow 1.15s linear .25s both; }
+      .peak { animation: draw .32s linear 1.4s both; }
+      .after { animation: grow .6s linear 1.72s both; }
+    }
+
+    @media (max-width: 600px) {
+      .page { padding-bottom: clamp(40px, 12vh, 96px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <main>
+      <h1>Hillproof is an AI safety and security research organization</h1>
+      <p>As AI takes on more of the work of building itself, independent oversight depends on verifying what happens inside labs and whether their safeguards work. We study the reliability and automation of AI lab audits, factors affecting our ability to monitor and control models, and whether limits on the pace of development hold up under pressure.</p>
+      <p class="goal">Our goal is to keep frontier AI development under meaningful human control.</p>
+      <a class="contact" href="mailto:hello@lassenlabs.org">hello@lassenlabs.org</a>
+    </main>
+    <div class="horizon" aria-hidden="true">
+      <span class="before"></span>
+      <svg width="176" height="64" viewBox="0 0 176 64">
+        <path class="peak" pathLength="1" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="1"
+          d="M0 63.5C26 63.5 40 56 54 42C64 32 70 20 82 15C90 11.6 95 16 101 16.5C109 17.2 114 24 121 33C133 49 148 63.5 176 63.5"/>
+      </svg>
+      <span class="after"></span>
+    </div>
+  </div>
+</body>
+</html>
