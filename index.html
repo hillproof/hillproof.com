@@ -1,125 +1,942 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hillproof | AI Safety and Security Research</title>
-  <meta name="description" content="Hillproof studies AI lab auditing, model monitorability and controllability, and safeguards for frontier AI development.">
-  <style>
-    *, *::before, *::after { box-sizing: border-box; }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hillproof | AI Safety and Security Research</title>
+<meta name="description" content="Hillproof studies AI lab auditing, model monitorability and controllability, and safeguards for frontier AI development.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M.42 12.38V11.8L1.44 8.39L4.17 4.9L8 3.92L11.83 4.9L14.56 8.39L15.58 11.8V12.38ZM1.24 11.22L2 8.68 4.53 5.45 8 4.56 11.47 5.45 14 8.68 14.76 11.22ZM8 5.9 11.4 11.22H4.6Z'/%3E%3C/svg%3E">
+<script>
+/* Facets, turned: Dome, with the glass cut into flat panes. The live page as it is, its hairline horizon
+   grown into the first scan hill, under a dome of forty flat panes of glass, the simplest dome that can be
+   built, turned so that a clear pane stands in front of the needle, with a small hub wherever struts meet.
+   The frame goes up from the ground to the crown, the hill rises under it, and the needle at its summit
+   pushes up fast and stops just under the crown, where five struts meet. After that nothing moves unless
+   you turn the hill by hand, and it turns inside the glass. The page opens on paper; with #black at the end
+   of the address it shows on black.
+   css: page colors. gl: the hill's points, the glass, and point weight. */
+const GROUNDS = {
+  paper: {
+    css: { bg: '#ffffff', text: '#000000', quiet: '#5a5a55', line: 'rgba(0,0,0,.3)', 'sel-bg': '#e3e3de', 'sel-fg': '#000000', focus: '#000000', scheme: 'light' },
+    gl: { ink: '#000000', line: '#000000', gain: 1.08 }
+  },
+  black: {
+    css: { bg: '#000000', text: '#ffffff', quiet: '#9c9c97', line: 'rgba(255,255,255,.35)', 'sel-bg': '#3a3a37', 'sel-fg': '#ffffff', focus: '#ffffff', scheme: 'dark' },
+    gl: { ink: '#ffffff', line: '#ffffff', gain: 1 }
+  }
+};
+const LOOK = { ground: 'paper' };
+// Anything but #black means the page as it first opens: on paper.
+function readLook() {
+  const m = /^#(paper|black)$/i.exec(location.hash);
+  return { ground: m ? m[1].toLowerCase() : 'paper' };
+}
+function paint() {
+  const css = GROUNDS[LOOK.ground].css, root = document.documentElement;
+  for (const k in css) if (k !== 'scheme') root.style.setProperty('--' + k, css[k]);
+  root.style.colorScheme = css.scheme;
+  document.querySelector('meta[name="theme-color"]').content = css.bg;
+  document.querySelector('link[rel="icon"]').href = 'data:image/svg+xml,' + encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><style>path{fill:#000}@media (prefers-color-scheme:dark){path{fill:#fff}}</style><path fill-rule='evenodd' d='M.42 12.38V11.8L1.44 8.39L4.17 4.9L8 3.92L11.83 4.9L14.56 8.39L15.58 11.8V12.38ZM1.24 11.22L2 8.68 4.53 5.45 8 4.56 11.47 5.45 14 8.68 14.76 11.22ZM8 5.9 11.4 11.22H4.6Z'/></svg>`);
+}
+Object.assign(LOOK, readLook());
+paint();
+</script>
+<style>
+:root{
+  --bg:#ffffff;--text:#000000;--quiet:#5a5a55;--line:rgba(0,0,0,.3);
+  --sel-bg:#e3e3de;--sel-fg:#000000;--focus:#000000;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg);color:var(--text)}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--sel-bg);color:var(--sel-fg)}
 
-    body {
-      margin: 0;
-      background: #fbfbf9;
-      color: #000;
-      font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-      -webkit-font-smoothing: antialiased;
-    }
+/* The live page, set exactly as it is. */
+.page{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+  min-height:100svh;
+  padding-block:48px clamp(48px,23vh,240px);
+  overflow:hidden;
+}
+main{
+  position:relative;
+  z-index:1;
+  width:min(52rem,calc(100% - clamp(80px,28vw,400px)));
+  margin:auto auto 0;
+  pointer-events:none;  /* the empty part of the block lets a press through to the hill behind it */
+}
+main>*{pointer-events:auto}
+h1{
+  max-width:27em;
+  margin:0;
+  font-size:clamp(20px,2vw,26px);
+  font-weight:400;
+  line-height:1.2;
+  letter-spacing:-.015em;
+  text-wrap:balance;
+}
+p{
+  max-width:38em;
+  margin:12px 0 0;
+  color:var(--quiet);
+  font-size:clamp(15px,1.15vw,16px);
+  line-height:1.5;
+  text-wrap:pretty;
+}
+.goal{margin-top:16px}
+.contact{
+  display:inline-block;
+  margin-top:16px;
+  border-bottom:1px solid var(--line);
+  color:inherit;
+  font-size:13px;
+  text-decoration:none;
+}
+.contact:hover{border-bottom-color:var(--text)}
+.contact:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+/* Where the hairline and the drawn peak stood: the same room, now the line the glass stands on. */
+.horizon{flex:none;margin-top:clamp(18px,3.5vh,32px);height:calc(clamp(96px,16vw,176px) * 64 / 176)}
 
-    .page {
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-      min-height: 100svh;
-      padding-block: 48px clamp(48px, 23vh, 240px);
-    }
+/* The hill and its glass, behind the words, across the whole page. */
+.hill{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.hill.grab{cursor:grab}
+.hill.held{cursor:grabbing}
 
-    main {
-      width: min(52rem, calc(100% - clamp(80px, 28vw, 400px)));
-      margin: auto auto 0;
-    }
-
-    h1 {
-      max-width: 27em;
-      margin: 0;
-      font-size: clamp(20px, 2vw, 26px);
-      font-weight: 400;
-      line-height: 1.2;
-      letter-spacing: -.015em;
-      text-wrap: balance;
-    }
-
-    p {
-      max-width: 38em;
-      margin: 12px 0 0;
-      color: #5a5a55;
-      font-size: clamp(15px, 1.15vw, 16px);
-      line-height: 1.5;
-      text-wrap: pretty;
-    }
-
-    .goal { margin-top: 16px; }
-
-    .contact {
-      display: inline-block;
-      margin-top: 16px;
-      border-bottom: 1px solid rgb(0 0 0 / 30%);
-      color: inherit;
-      font-size: 13px;
-      text-decoration: none;
-    }
-
-    .contact:hover { border-bottom-color: #000; }
-    .contact:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
-
-    .horizon {
-      display: flex;
-      align-items: flex-end;
-      margin-top: clamp(18px, 3.5vh, 32px);
-    }
-
-    .horizon span {
-      border-bottom: 1px solid #000;
-      transform-origin: left center;
-    }
-
-    .horizon svg {
-      display: block;
-      flex: none;
-      width: clamp(96px, 16vw, 176px);
-      height: auto;
-    }
-
-    .before { flex: 66 1 0; }
-    .after { flex: 34 1 0; }
-
-    @keyframes grow {
-      from { transform: scaleX(0); }
-      to { transform: scaleX(1); }
-    }
-
-    @keyframes draw {
-      from { stroke-dashoffset: 1; }
-      to { stroke-dashoffset: 0; }
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      .before { animation: grow 1.15s linear .25s both; }
-      .peak { animation: draw .32s linear 1.4s both; }
-      .after { animation: grow .6s linear 1.72s both; }
-    }
-
-    @media (max-width: 600px) {
-      .page { padding-bottom: clamp(40px, 12vh, 96px); }
-    }
-  </style>
+/* Where there is no room beside the words the glass stands under them, so the line's room grows to hold it. */
+@media (max-width:1240px){
+  .horizon{height:clamp(150px,30vw,300px)}
+}
+@media (max-width:600px){
+  .page{padding-bottom:clamp(130px,19vh,170px)}
+  .horizon{height:clamp(150px,50vw,230px)}
+}
+</style>
 </head>
 <body>
-  <div class="page">
-    <main>
-      <h1>Hillproof is an AI safety and security research organization</h1>
-      <p>As AI takes on more of the work of building itself, independent oversight depends on verifying what happens inside labs and whether their safeguards work. We study the reliability and automation of AI lab audits, factors affecting our ability to monitor and control models, and whether limits on the pace of development hold up under pressure.</p>
-      <p class="goal">Our goal is to keep frontier AI development under meaningful human control.</p>
-      <a class="contact" href="mailto:hello@hillproof.com">hello@hillproof.com</a>
-    </main>
-    <div class="horizon" aria-hidden="true">
-      <span class="before"></span>
-      <svg width="176" height="64" viewBox="0 0 176 64">
-        <path class="peak" pathLength="1" fill="none" stroke="#000" stroke-width="1" stroke-dasharray="1"
-          d="M0 63.5C26 63.5 40 56 54 42C64 32 70 20 82 15C90 11.6 95 16 101 16.5C109 17.2 114 24 121 33C133 49 148 63.5 176 63.5"/>
-      </svg>
-      <span class="after"></span>
-    </div>
-  </div>
+<div class="page">
+  <canvas class="hill" role="img" aria-label="A hill of points stands on the plain under a dome of flat glass panes. The thin needle at its summit reaches almost to the crown of the dome, where five struts meet, and stops there."></canvas>
+  <main>
+    <h1>Hillproof is an AI safety and security research organization</h1>
+    <p>As AI takes on more of the work of building itself, independent oversight depends on verifying what happens inside labs and whether their safeguards work. We study the reliability and automation of AI lab audits, factors affecting our ability to monitor and control models, and whether limits on the pace of development hold up under pressure.</p>
+    <p class="goal">Our goal is to keep frontier AI development under meaningful human control.</p>
+    <a class="contact" href="mailto:hello@hillproof.com">hello@hillproof.com</a>
+  </main>
+  <div class="horizon" aria-hidden="true"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const page = document.querySelector('.page');
+  let canvas = document.querySelector('.hill');
+  const words = document.querySelector('main');
+  const horizon = document.querySelector('.horizon');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let still = calm.matches;
+
+  /* How the hill sits on the page, set by eye. */
+  const PITCH = 17, PITCH_TALL = 21;   // how far the view looks down, in degrees: on a wide screen, and on a phone held upright
+  const LEAN = 0.18;                   // how much the glass prefers its own place along the line to a little more room
+  const PAD_X = 2.2, PAD_Y = 1.25;     // the margin around each line of words that the hill keeps clear of, in ems
+  const TALLEST = 0.36, WIDEST = 600;  // the glass's greatest height, as a share of the screen's, and its greatest width in pixels
+  const THIN = 300;                    // drawn smaller than this, the hill gets fewer, wider spaced points
+
+  /* The glass, set by eye. */
+  const DOME_A = 0.86;                  // its radius on the ground, in hill radii
+  const ROOM = 0.05;                   // the room it keeps over the tip of the needle, as a share of the hill's height
+  const NEEDLE = 0.76;                 // where the summit turns into the needle, as a share of its height
+  const GLASS_GAP = 1.9;               // pixels between the points of its lines
+  const OUTLINE = 0.66, RIM = 0.58;    // the weight of its outline, and of the rim where it stands on the ground
+  const RIM_FAR = 0.24;                // how much of the far side of the rim shows through
+  const FREQ = 2;                      // how many ways each face of the frame is split
+  const STRUT_W = 0.46;                // the weight of the frame's struts
+  const STRUT = 0.74, STRUT_FAR = 0.17; // how strongly they show on the near side of the glass, and on the far side
+  const FOOT_R = DOME_A;               // how far out the glass reaches on the ground
+  const TURN = 0.5;                    // which way the frame faces, in fifths of a turn: a half puts a pane in front of the needle
+  const HUB_W = 1.6, HUB_FAR = 0.3;    // the hubs where the struts meet: their weight, and how much the far ones show
+
+  /* Seeded random numbers, so it is the same hill on every visit. */
+  let seed = 1206;
+  const rand = () => {
+    seed = seed + 0x6d2b79f5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * 0.25; };
+
+  /* Value noise with derivatives, and three ways of layering it. */
+  const hash = (x, z) => {
+    let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(z, 0x165667b1) ^ 0x3c6ef372;
+    h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d);
+    h = Math.imul(h ^ h >>> 12, 0x297a2d39);
+    return ((h ^ h >>> 15) >>> 0) / 4294967296;
+  };
+  let nv = 0, ndx = 0, ndz = 0;
+  const noise = (x, z) => {
+    const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
+    const ux = fx * fx * fx * (fx * (fx * 6 - 15) + 10), uz = fz * fz * fz * (fz * (fz * 6 - 15) + 10);
+    const dux = 30 * fx * fx * (fx * (fx - 2) + 1), duz = 30 * fz * fz * (fz * (fz - 2) + 1);
+    const a = hash(ix, iz), b = hash(ix + 1, iz), c = hash(ix, iz + 1), d = hash(ix + 1, iz + 1);
+    const k1 = b - a, k2 = c - a, k4 = a - b - c + d;
+    nv = 2 * (a + k1 * ux + k2 * uz + k4 * ux * uz) - 1;
+    ndx = 2 * dux * (k1 + k4 * uz);
+    ndz = 2 * duz * (k2 + k4 * ux);
+    return nv;
+  };
+  const fbm = (x, z, n) => {
+    let s = 0, a = 0.5;
+    for (let i = 0; i < n; i++) { s += a * noise(x, z); a *= 0.5; const t = 1.6 * x - 1.2 * z; z = 1.2 * x + 1.6 * z; x = t; }
+    return s;
+  };
+  // Octaves fade where the ground is already steep: smooth valleys, sharper crests.
+  const eroded = (x, z, n) => {
+    let s = 0, a = 0.5, gx = 0, gz = 0;
+    for (let i = 0; i < n; i++) {
+      noise(x, z); gx += ndx; gz += ndz;
+      s += a * nv / (1 + gx * gx + gz * gz);
+      a *= 0.5; const t = 1.6 * x - 1.2 * z; z = 1.2 * x + 1.6 * z; x = t;
+    }
+    return s;
+  };
+  const ridged = (x, z, n) => {
+    let s = 0, a = 0.5, w = 1, m = 0;
+    for (let i = 0; i < n; i++) {
+      let v = 1 - Math.abs(noise(x, z)); v *= v * w; w = Math.min(1, v * 2);
+      s += v * a; m += a; a *= 0.5;
+      const t = 1.6 * x - 1.2 * z; z = 1.2 * x + 1.6 * z; x = t;
+    }
+    return s / m;
+  };
+
+  /* The first hill, as the first draft of Scan drew it: a needle summit with six spurs that wander and
+     branch on the way down, one of them a long ridge that runs down toward you on the left. */
+  function firstHill() {
+    seed = 1206;
+    const tree = [];
+    const grow = (x, z, ang, h, len, depth) => {
+      for (let i = 0; i < len; i++) {
+        const step = 0.13 + 0.05 * rand();
+        ang += (rand() - 0.5) * 0.6;
+        const nx = x + step * Math.cos(ang), nz = z + step * Math.sin(ang), nh = h * (0.7 + 0.08 * rand());
+        tree.push([x, z, h, nx, nz, nh]);
+        if (depth < 2 && i >= 1 && rand() < 0.55) grow(nx, nz, ang + (rand() < 0.5 ? -1 : 1) * (0.6 + 0.5 * rand()), nh * 0.93, len - i - 1, depth + 1);
+        x = nx; z = nz; h = nh;
+      }
+    };
+    const spur0 = rand() * 6.28;
+    for (let k = 0; k < 6; k++) grow(-0.05, -0.05, spur0 + k * 1.047 + (rand() - 0.5) * 0.5, 1, 7, 0);
+    const REACH = 0.48, seg = new Float32Array(tree.length * 11);
+    tree.forEach((s, i) => {
+      const ex = s[3] - s[0], ez = s[4] - s[1];
+      seg.set([s[0], s[1], ex, ez, 1 / (ex * ex + ez * ez), s[2], s[5] - s[2],
+        Math.min(s[0], s[3]) - REACH, Math.max(s[0], s[3]) + REACH, Math.min(s[1], s[4]) - REACH, Math.max(s[1], s[4]) + REACH], i * 11);
+    });
+    const crests = (x, z) => {
+      let h = 0;
+      for (let o = 0; o < seg.length; o += 11) {
+        if (x < seg[o + 7] || x > seg[o + 8] || z < seg[o + 9] || z > seg[o + 10]) continue;
+        let t = ((x - seg[o]) * seg[o + 2] + (z - seg[o + 1]) * seg[o + 3]) * seg[o + 4];
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const qx = seg[o] + t * seg[o + 2] - x, qz = seg[o + 1] + t * seg[o + 3] - z;
+        const v = (seg[o + 5] + seg[o + 6] * t) * (1 - 1.9 * Math.pow(qx * qx + qz * qz, 0.425));
+        if (v > h - 0.05) h = smax(h, v, 0.05);
+      }
+      return h;
+    };
+    const relief = (x, z) => {
+      const wx = x + 0.06 * fbm(2.2 * x + 3.1, 2.2 * z + 7.4, 3);
+      const wz = z + 0.06 * fbm(2.2 * x + 9.2, 2.2 * z + 1.8, 3);
+      const dome = Math.pow(Math.max(0, 1 - Math.hypot(wx + 0.05, wz + 0.05) / 1.1), 1.4);
+      return 0.85 * crests(wx, wz) + 0.12 * dome
+        + 0.08 * ridged(3 * wx + 1.7, 3 * wz + 5.3, 4) * (0.3 + 0.7 * dome)
+        + 0.03 * eroded(6 * wx + 2.2, 6 * wz + 0.4, 4);
+    };
+    return { relief, lift: 0.62, light: [1.6, 1.15] };
+  }
+
+  const EXT = 1.1, G = 129, CELL = 2 * EXT / (G - 1);
+  const YAW0 = 2.4;                       // the side of the hill that faces you on arrival
+  const DIST = 4.6;                       // camera distance, in hill radii
+
+  let grid, pts, count = 0, summit, domeH = 0.68, hill = null;
+  const heightOf = (g, x, z) => {
+    const fx = Math.min(G - 1.001, Math.max(0, (x + EXT) / CELL)), fz = Math.min(G - 1.001, Math.max(0, (z + EXT) / CELL));
+    const i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, k = j * G + i;
+    return (g[k] * (1 - u) + g[k + 1] * u) * (1 - v) + (g[k + G] * (1 - u) + g[k + G + 1] * u) * v;
+  };
+  const heightAt = (x, z) => heightOf(grid, x, z);
+  // The hill thins out toward its foot and is gone well inside the glass.
+  const edgeFade = (x, z, y) => (1 - smooth(0.36, DOME_A - 0.14, Math.hypot(x, z))) * (0.22 + 0.78 * smooth(0.02, 0.34, y));
+
+  /* Where the points stand on the ground. */
+  let px = [], pz = [], pr, LX = 0, LY = 1, LZ = 0, R0 = 0.0094;
+  function sample(r0) {
+    // Poisson disc sampling, packed tight at the summit and thinning toward the rim.
+    seed = 77; R0 = r0; px = []; pz = []; hill = null;
+    const rad = (x, z) => R0 * (1 + 2.2 * (x * x + z * z));
+    const cs = R0 / Math.SQRT2, gw = Math.ceil(2 / cs) + 1, cell = new Int32Array(gw * gw).fill(-1);
+    const live = [];
+    const put = (x, z) => { cell[((z + 1) / cs | 0) * gw + ((x + 1) / cs | 0)] = px.length; live.push(px.length); px.push(x); pz.push(z); };
+    const free = (x, z) => {
+      const r = rad(x, z), r2 = r * r, ci = (x + 1) / cs | 0, cj = (z + 1) / cs | 0, reach = Math.ceil(r / cs);
+      for (let j = Math.max(0, cj - reach); j <= Math.min(gw - 1, cj + reach); j++)
+        for (let i = Math.max(0, ci - reach); i <= Math.min(gw - 1, ci + reach); i++) {
+          const n = cell[j * gw + i];
+          if (n >= 0) { const dx = px[n] - x, dz = pz[n] - z; if (dx * dx + dz * dz < r2) return false; }
+        }
+      return true;
+    };
+    put(0, 0);
+    while (live.length) {
+      const a = rand() * live.length | 0, n = live[a], r = rad(px[n], pz[n]);
+      let found = false;
+      for (let t = 0; t < 18 && !found; t++) {
+        const ang = rand() * 6.2832, d = r * (1 + rand()), x = px[n] + d * Math.cos(ang), z = pz[n] + d * Math.sin(ang);
+        if (x * x + z * z < 1 && free(x, z)) { put(x, z); found = true; }
+      }
+      if (!found) { live[a] = live[live.length - 1]; live.pop(); }
+    }
+    count = px.length;
+    pr = new Float32Array(count);
+    for (let n = 0; n < count; n++) pr[n] = rand();
+
+    // Light from the upper left of the opening view, baked into each point.
+    const c0 = Math.cos(YAW0), s0 = Math.sin(YAW0);
+    let lx = -0.7, ly = 0.5, lz = 0.32;
+    const ll = Math.hypot(lx, ly, lz); lx /= ll; ly /= ll; lz /= ll;
+    LX = c0 * lx - s0 * lz; LY = ly; LZ = s0 * lx + c0 * lz;
+  }
+
+  /* Raise the hill over those points. The height grid is built once; the points again after a resample. */
+  let built = null;
+  function raise() {
+    if (hill) return hill;
+    const T = firstHill();
+    if (!built) {
+      built = new Float32Array(G * G);
+      for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) built[j * G + i] = T.relief(-EXT + i * CELL, -EXT + j * CELL) * T.lift;
+    }
+    grid = built;
+    let top = -1, topK = 0;
+    for (let k = 0; k < G * G; k++) if (grid[k] > top) { top = grid[k]; topK = k; }
+    const peak = [-EXT + (topK % G) * CELL, top, -EXT + Math.floor(topK / G) * CELL];
+    const P = new Float32Array(count * 6);
+    let need = 0;
+    const low = clearance();
+    for (let n = 0; n < count; n++) {
+      const x = px[n], z = pz[n], y = heightAt(x, z);
+      const gx = (heightAt(x + CELL, z) - heightAt(x - CELL, z)) / (2 * CELL);
+      const gz = (heightAt(x, z + CELL) - heightAt(x, z - CELL)) / (2 * CELL);
+      const lap = (heightAt(x + 2 * CELL, z) + heightAt(x - 2 * CELL, z) + heightAt(x, z + 2 * CELL) + heightAt(x, z - 2 * CELL) - 4 * y) / (4 * CELL * CELL);
+      const lam = Math.max(0, (LY - gx * LX - gz * LZ) / Math.hypot(gx, 1, gz));
+      const o = n * 6;
+      P[o] = x; P[o + 1] = y; P[o + 2] = z;
+      P[o + 3] = clamp01(Math.pow(lam, T.light[0]) * T.light[1] - 0.004 * lap);
+      P[o + 4] = edgeFade(x, z, y);
+      P[o + 5] = pr[n];
+      // The lowest frame of this width that still holds this point.
+      const q = Math.hypot(x, z) / DOME_A * 64, qi = q | 0;
+      if (P[o + 4] > 0.04 && qi < 58) need = Math.max(need, y / (low[qi] + (low[qi + 1] - low[qi]) * (q - qi)));
+    }
+    return (hill = { summit: peak, pts: P, need: Math.max(need, top) });
+  }
+  // The glass is the lowest frame that holds the whole hill, with a little room over the needle.
+  function pick() {
+    const h = raise();
+    summit = h.summit; pts = h.pts; domeH = h.need + ROOM * summit[1];
+  }
+
+  /* The horizon: the live page's hairline, now drawn in the same points. It runs from the glass out to both
+     edges of the page, a fine line where the plain meets the sky with a little of the near ground scattered
+     below it. It meets the glass at its widest, on either side, and stays put when the hill turns. */
+  const GROUND_MAX = 4000;
+  const HAIR_GAP = 3.2;                   // pixels between points along the line
+  const SCATTER = 0.7;                    // points scattered by it, for each pixel of its length
+  const FOOT = 0.8;                       // how far along the line the foot of the glass spreads
+  const FAR = 0.3;                        // by the glass, the share of scattered points that fall beyond the line
+  const FAR0 = 0.01, FAR1 = 0.22;         // how deep the far ground runs: out along the line, and at the foot
+  const NEAR0 = 0.1, NEAR1 = 0.16;        // and the near ground
+  const NEAR_FALL = 2.2;                  // how quickly the near ground thins as it comes toward you
+  const GROUND_INK = 0.9;                 // the weight of the line
+  const ground = new Float32Array(GROUND_MAX * 6);
+  let groundN = 0;
+  // Full at the foot of the glass, falling away along the horizon toward the edges of the page.
+  const footAt = u => Math.exp(-Math.pow(Math.max(0, Math.abs(u) - 0.6) / FOOT, 2));
+  function lay() {
+    // In hill units as seen on arrival: u runs across the page, v comes toward you.
+    const uL = -OX / sc - 0.04, uR = (W - OX) / sc + 0.04, len = (uR - uL) * sc;
+    const c = Math.cos(YAW0), s = Math.sin(YAW0);
+    seed = 4242;
+    let k = 0;
+    // The line itself runs right up to the glass; the scattered ground keeps clear of its foot.
+    const put = (u, v, fade, shade, hair) => {
+      const x = u * c - v * s, z = u * s + v * c, r = Math.hypot(x, z), f = fade * (hair ? smooth(FOOT_R, FOOT_R + 0.012, r) : smooth(FOOT_R + 0.02, FOOT_R + 0.5, r));
+      if (f < 0.02 || k >= GROUND_MAX) return;
+      const o = k * 6;
+      ground[o] = x; ground[o + 1] = 0.005 * (1 + noise(7 * x + 3.3, 7 * z + 1.1)); ground[o + 2] = z;
+      ground[o + 3] = shade; ground[o + 4] = f; ground[o + 5] = rand();
+      k++;
+    };
+    // The line itself, evenly spaced and as fine as the hairline it replaces.
+    const nc = Math.round(len / HAIR_GAP);
+    for (let i = 0; i < nc; i++) put(uL + (uR - uL) * (i + 0.5 + 0.4 * (rand() - 0.5)) / nc, 0.004 * (rand() - 0.5), GROUND_INK, 0.3 + 0.25 * rand(), true);
+    // The near ground below it, thinning as it comes toward you; and by the glass a little of the far ground above it.
+    const ns = Math.round(len * SCATTER);
+    for (let i = 0; i < ns; i++) {
+      const u = uL + (uR - uL) * rand(), foot = footAt(u);
+      const t = rand(), far = rand() < FAR * foot;
+      const v = far ? -(FAR0 + FAR1 * foot) * t * t : (NEAR0 + NEAR1 * foot) * Math.pow(t, NEAR_FALL);
+      put(u, v, GROUND_INK * (1 - 0.85 * Math.pow(t, 1.2)), 0.2 + 0.4 * rand());
+    }
+    groundN = k;
+    if (gl) { gl.bindBuffer(gl.ARRAY_BUFFER, groundBuf); gl.bufferData(gl.ARRAY_BUFFER, ground.subarray(0, groundN * 6), gl.DYNAMIC_DRAW); }
+  }
+
+  /* The glass: a dome of flat panes standing on the plain, over the hill. Only its struts are drawn, and the
+     hubs where they meet: firm where two panes that face you meet, firmest along its outline, faint where
+     they are seen through the glass. It does not turn; the hill turns inside it. */
+  const GLASS_MAX = 30000;
+  const glassPts = new Float32Array(GLASS_MAX * 6);   // position, weight, fade, grain, in the order the glass is drawn on arrival
+  const glassAt = new Float32Array(GLASS_MAX);        // when each point is drawn, from 0 to 1 of the time the glass takes
+  let glassN = 0;
+  // The outline of a dome as seen from where you stand, from the ground on the left over the top to the ground
+  // on the right: across, up, and toward you. The outline of a dome seen from a point is a flat curve, so this is exact.
+  function domeOutline(pit, a, h) {
+    const nB = DIST * Math.sin(pit) / h, nA = DIST * Math.cos(pit) / a, nn = Math.hypot(nB, nA);
+    const rho = Math.sqrt(1 - 1 / (nn * nn)), cY = nB / (nn * nn), cV = nA / (nn * nn), eY = nA / nn, eV = -nB / nn;
+    const dip = Math.asin(Math.min(1, cY / (rho * eY))), out = [];
+    for (let i = 0; i <= 600; i++) {
+      const tau = Math.PI + dip - (Math.PI + 2 * dip) * i / 600;
+      out.push([a * rho * Math.cos(tau), h * Math.max(0, cY + rho * Math.sin(tau) * eY), a * (cV + rho * Math.sin(tau) * eV)]);
+    }
+    return out;
+  }
+  // A ring on the ground.
+  const ring = (a, n) => { const out = []; for (let i = 0; i <= n; i++) out.push([a * Math.cos(i * 2 * Math.PI / n), 0, a * Math.sin(i * 2 * Math.PI / n)]); return out; };
+  // The frame: an icosahedron stood on one corner, each face split FREQ ways and pushed out to the round. Its
+  // upper half is a dome that ends on a level ring. It is turned so that a pane, not a strut, faces you. Kept as its panes, and its struts with the panes each one edges.
+  let framed = null;
+  function truss() {
+    if (framed) return framed;
+    const lat = Math.atan(0.5), cl = Math.cos(lat), sl = Math.sin(lat), FIFTH = 2 * Math.PI / 5, V = [[0, 1, 0]], F = [];
+    for (let i = 0; i < 5; i++) V.push([cl * Math.sin((i + TURN) * FIFTH), sl, cl * Math.cos((i + TURN) * FIFTH)]);
+    for (let i = 0; i < 5; i++) V.push([cl * Math.sin((i + 0.5 + TURN) * FIFTH), -sl, cl * Math.cos((i + 0.5 + TURN) * FIFTH)]);
+    for (let i = 0; i < 5; i++) { const a = 1 + i, b = 1 + (i + 1) % 5, m = 6 + i, n = 6 + (i + 1) % 5; F.push([0, a, b], [a, m, b], [b, m, n]); }
+    const faces = [], edges = new Map();
+    const name = p => p.map(n => Math.round(n * 1e4)).join();
+    const pane = (p, q, r) => {
+      if (p[1] < -1e-6 || q[1] < -1e-6 || r[1] < -1e-6) return;
+      const n = faces.length;
+      faces.push([p, q, r]);
+      [[p, q], [q, r], [r, p]].forEach(([a, b]) => {
+        const key = [name(a), name(b)].sort().join('|');
+        if (!edges.has(key)) edges.set(key, { a, b, on: [] });
+        edges.get(key).on.push(n);
+      });
+    };
+    for (const f of F) {
+      const A = V[f[0]], B = V[f[1]], C = V[f[2]];
+      const at = (i, j) => { const k = FREQ - i - j, p = [0, 1, 2].map(d => A[d] * k + B[d] * i + C[d] * j), l = Math.hypot(p[0], p[1], p[2]); return p.map(n => Math.abs(n / l) < 1e-9 ? 0 : n / l); };
+      for (let i = 0; i < FREQ; i++) for (let j = 0; j < FREQ - i; j++) {
+        pane(at(i, j), at(i + 1, j), at(i, j + 1));
+        if (i + j < FREQ - 1) pane(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+      }
+    }
+    return (framed = { faces, edges: [...edges.values()] });
+  }
+  // How high the frame stands over each distance from its middle, at its lowest all the way round, for a frame
+  // of height and width one. The hill turns inside the glass, so it has to fit whichever way it faces.
+  let under = null;
+  function clearance() {
+    if (under) return under;
+    const planes = truss().faces.map(([p, q, r]) => {
+      let n = [(q[1] - p[1]) * (r[2] - p[2]) - (q[2] - p[2]) * (r[1] - p[1]), (q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2]), (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])];
+      const c = [p[0] + q[0] + r[0], p[1] + q[1] + r[1], p[2] + q[2] + r[2]];
+      if (n[0] * c[0] + n[1] * c[1] + n[2] * c[2] < 0) n = n.map(v => -v);
+      return [n[0], n[1], n[2], n[0] * p[0] + n[1] * p[1] + n[2] * p[2]];
+    });
+    under = new Float32Array(66);
+    for (let k = 0; k <= 65; k++) {
+      let low = 1;
+      for (let a = 0; a < 36; a++) {
+        const x = k / 64 * Math.sin(a * Math.PI / 90), z = k / 64 * Math.cos(a * Math.PI / 90);
+        for (const n of planes) if (n[1] > 1e-6) low = Math.min(low, (n[3] - n[0] * x - n[2] * z) / n[1]);
+      }
+      under[k] = Math.max(0.001, low);
+    }
+    return under;
+  }
+  const set = p => [DOME_A * p[0], domeH * p[1], DOME_A * p[2]];
+  // What the page keeps clear of: the frame, as points across, up and toward you.
+  function bounds(pit) {
+    const out = [];
+    for (const e of truss().edges) { const a = set(e.a), b = set(e.b); out.push(a, b, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]); }
+    return out;
+  }
+  function glass() {
+    const c = Math.cos(YAW0), s = Math.sin(YAW0), Cy = DIST * Math.sin(pitch), Cv = DIST * Math.cos(pitch);
+    const made = [];
+    // at: when the point is drawn. calm: it does not show the needle's push.
+    const put = (u, y, v, weight, alpha, grain, at, calm) => {
+      if (alpha < 0.012) return;
+      made.push([u * c - v * s, y, u * s + v * c, weight, Math.min(1, alpha), calm ? -(grain || 0.01) : grain, at]);
+    };
+    // Points set along a curve at an even spacing on the screen. alphaAt and at are given the point and how far along the curve it is.
+    const along = (curve, gap, weight, alphaAt, at, calm) => {
+      let run = 0, next = gap * 0.5, last = null;
+      curve.forEach((p, i) => {
+        const q = project(p[0] * c - p[2] * s, p[1], p[0] * s + p[2] * c, YAW0, pitch), X = q[0] * sc, Y = q[1] * sc;
+        if (last) {
+          const d = Math.hypot(X - last[3], Y - last[4]);
+          while (run + d >= next) {
+            const f = (next - run) / d, w = (i - 1 + f) / (curve.length - 1);
+            const m = [last[0] + (p[0] - last[0]) * f, last[1] + (p[1] - last[1]) * f, last[2] + (p[2] - last[2]) * f];
+            put(m[0], m[1], m[2], weight, alphaAt(m, w), 0.5, at(m, w), calm);
+            next += gap;
+          }
+          run += d;
+        }
+        last = [p[0], p[1], p[2], X, Y];
+      });
+    };
+    // Which way a dome's glass faces at one of its points: toward you above zero, away from you below.
+    const facing = (u, y, v, a, h) => {
+      const nx = u / (a * a), ny = y / (h * h), nz = v / (a * a), vx = -u, vy = Cy - y, vz = Cv - v;
+      return (nx * vx + ny * vy + nz * vz) / (Math.hypot(nx, ny, nz) * Math.hypot(vx, vy, vz));
+    };
+    const F = truss();
+    // Which panes face you.
+    const front = F.faces.map(f => {
+      const p = set(f[0]), q = set(f[1]), r = set(f[2]);
+      let nx = (q[1] - p[1]) * (r[2] - p[2]) - (q[2] - p[2]) * (r[1] - p[1]), ny = (q[2] - p[2]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[2] - p[2]), nz = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+      if (nx * (p[0] + q[0] + r[0]) + ny * (p[1] + q[1] + r[1]) + nz * (p[2] + q[2] + r[2]) < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      return nx * -p[0] + ny * (Cy - p[1]) + nz * (Cv - p[2]) > 0;
+    });
+    // The frame goes up from the ground to the crown. A strut between a pane that faces you and one that does
+    // not is the outline of the glass.
+    const hubs = new Map();
+    for (const e of F.edges) {
+      const a = set(e.a), b = set(e.b), near = e.on.filter(i => front[i]).length, low = e.a[1] < 1e-6 && e.b[1] < 1e-6;
+      const k = low ? (near ? [RIM, 0.9] : [RIM, RIM_FAR]) : near === e.on.length ? [STRUT_W, STRUT] : near ? [OUTLINE, 1] : [STRUT_W, STRUT_FAR];
+      along([a, b], GLASS_GAP, k[0], () => k[1], p => low ? 0.3 * (p[0] + DOME_A) / (2 * DOME_A) : 0.12 + 0.88 * p[1] / domeH);
+      for (const p of [e.a, e.b]) {
+        const h = hubs.get(p.join()) || { p, near: false };
+        if (near) h.near = true;
+        hubs.set(p.join(), h);
+      }
+    }
+    // The hubs where the struts meet, each a moment before the struts that reach it.
+    for (const h of hubs.values()) {
+      const q = set(h.p);
+      put(q[0], q[1], q[2], HUB_W, h.near ? 0.95 : HUB_FAR, 0.5, h.p[1] < 1e-6 ? 0.3 * (q[0] + DOME_A) / (2 * DOME_A) : 0.06 + 0.88 * h.p[1]);
+    }
+    made.sort((p, q) => p[6] - q[6]);
+    glassN = Math.min(GLASS_MAX, made.length);
+    for (let i = 0; i < glassN; i++) { const m = made[i], o = i * 6; for (let j = 0; j < 6; j++) glassPts[o + j] = m[j]; glassAt[i] = m[6]; }
+    if (gl) { gl.bindBuffer(gl.ARRAY_BUFFER, glassBuf); gl.bufferData(gl.ARRAY_BUFFER, glassPts.subarray(0, glassN * 6), gl.DYNAMIC_DRAW); }
+  }
+
+  /* Fitting the glass to the page. It stands on the line where the hairline ran, as large as it can be without
+     reaching the words or the edges of the page, and the hill takes its size from the glass. */
+  let W = 0, H = 0, dpr = 1, pitch = 0.3, size = 3, sc = 1, OX = 0, OY = 0;
+  let melt = [-1, -0.9], zone = [0, 0, 0, 0], boxes = [];
+  const MAXBOX = 24;
+  function project(x, y, z, yaw, pit) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit);
+    const xr = x * cy + z * sy, zr = z * cy - x * sy, yv = y * cp - zr * sp, w = DIST / (DIST - (y * sp + zr * cp));
+    return [xr * w, yv * w, w];
+  }
+  // The words, one box per line, widened by a margin the hill keeps clear of.
+  function lineBoxes(top, mx, my) {
+    const out = [];
+    for (const el of words.children) {
+      const r = document.createRange();
+      r.selectNodeContents(el);
+      for (const b of r.getClientRects()) {
+        if (b.width < 1 || b.height < 1) continue;
+        out.push([b.left - top.left - mx, b.top - top.top - my, b.right - top.left + mx, b.bottom - top.top + my]);
+      }
+    }
+    return out;
+  }
+  function fit() {
+    W = page.clientWidth; H = page.clientHeight;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+    // tall runs from none on a wide screen to full on a phone held upright, where the view looks down a little more.
+    const tall = clamp01((1.45 - W / H) / 0.95);
+    pitch = (PITCH + (PITCH_TALL - PITCH) * tall) * Math.PI / 180;
+    const top = page.getBoundingClientRect(), hz = horizon.getBoundingClientRect();
+    const base = hz.bottom - top.top;                 // the hairline's height on the live page
+    const em = parseFloat(getComputedStyle(words.querySelector('p')).fontSize) || 16;
+    boxes = lineBoxes(top, PAD_X * em, PAD_Y * em);
+    // The page ends a little above its bottom edge.
+    const floor = H - 10;
+    const fadeH = Math.min(36, 0.5 * (floor - base));
+    // The glass as seen, in hill units.
+    const c0 = Math.cos(YAW0), s0 = Math.sin(YAW0), O = [];
+    const seenAt = p => project(p[0] * c0 - p[2] * s0, p[1], p[0] * s0 + p[2] * c0, YAW0, pitch);
+    for (const p of bounds(pitch)) O.push(seenAt(p));
+    let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (const q of O) { if (q[0] < u0) u0 = q[0]; if (q[0] > u1) u1 = q[0]; if (q[1] < v0) v0 = q[1]; if (q[1] > v1) v1 = q[1]; }
+    const oy = base, EDGE = Math.max(14, 0.022 * W);
+    const clear = (s, cx) => {
+      if (cx + u0 * s < EDGE || cx + u1 * s > W - EDGE) return false;
+      if (oy - v1 * s < 44 || oy - v0 * s > floor - fadeH) return false;
+      for (const q of O) {
+        const X = cx + q[0] * s, Y = oy - q[1] * s;
+        for (const b of boxes) if (X > b[0] - 8 && X < b[2] + 8 && Y > b[1] - 8 && Y < b[3] + 8) return false;
+      }
+      return true;
+    };
+    // Try it all along the line and keep the place with the most room. Beside the words it leans away from
+    // them, toward the edge of the page; under them it leans toward the middle.
+    const sMax = Math.min(TALLEST * H / v1, WIDEST / (u1 - u0)), own = W > 1240 ? W : W / 2;
+    const room = cx => {
+      let lo = 0, hi = sMax;
+      if (clear(hi, cx)) return hi;
+      for (let it = 0; it < 18; it++) { const mid = (lo + hi) / 2; if (clear(mid, cx)) lo = mid; else hi = mid; }
+      return lo;
+    };
+    let best = [-1, 0, own];
+    const tryAt = cx => { const r = room(cx), worth = r * (1 - LEAN * Math.abs(cx - own) / W); if (worth > best[0]) best = [worth, r, cx]; };
+    for (let k = 0; k <= 60; k++) tryAt(W * k / 60);
+    const near = best[2];
+    for (let k = -12; k <= 12; k++) tryAt(near + k * W / 720);
+    sc = Math.max(1, best[1]);
+    OX = best[2]; OY = oy;
+
+    // Anything that reaches the bottom of the page melts away before it.
+    const clipY = y => 1 - 2 * y / H;
+    melt = [clipY(floor), clipY(floor - fadeH)];
+
+    lay();
+    glass();
+    size = dpr * Math.min(2.6, Math.max(1.5, 1.0 + sc * 0.0017));
+
+    // Where a drag can take hold: anywhere on the glass.
+    zone = [Math.max(0, OX + u0 * sc - 8), Math.max(0, OY - v1 * sc - 8), Math.min(W, OX + u1 * sc + 8), Math.min(floor, OY - v0 * sc + 8)];
+    if (gl) look();
+  }
+
+  /* Drawing with WebGL: the GPU does the per point work, the CPU sets a few numbers. */
+  const VS = `
+    attribute vec3 a_pos;
+    attribute vec3 a_sf;   // shade, fade and grain; on the glass the first is the point's weight, and a grain below zero marks a point the push does not show on
+    uniform vec4 u_rot, u_view, u_grow;
+    uniform vec3 u_ink, u_line;
+    uniform float u_dist, u_size, u_glass, u_gain;
+    uniform vec2 u_melt, u_res, u_press;
+    uniform vec4 u_box[${MAXBOX}];
+    varying vec4 v_col;
+    void main() {
+      // u_grow: how far the body of the hill has risen, how far the needle has, the height where the needle begins, and how far the hill has come into view.
+      float py = min(a_pos.y, u_grow.z) * u_grow.x + max(0.0, a_pos.y - u_grow.z) * u_grow.y;
+      float x = a_pos.x * u_rot.x + a_pos.z * u_rot.y;
+      float z = a_pos.z * u_rot.x - a_pos.x * u_rot.y;
+      float y = py * u_rot.z - z * u_rot.w;
+      float w = u_dist / (u_dist - (py * u_rot.w + z * u_rot.z));
+      gl_Position = vec4(u_view.z + x * w * u_view.x, u_view.w + y * w * u_view.y, 0.0, 1.0);
+      float near = clamp((w - 0.86) * 2.6, 0.0, 1.0);
+      float s = a_sf.x;
+      vec3 col = u_ink;
+      float a = (0.7 + 0.3 * s) * (0.8 + 0.2 * near) * u_grow.w;
+      float grow = 0.66 + 0.58 * s;
+      if (u_glass > 0.0) {
+        // u_press: how hard the needle is pushing, and the height of the top of the glass, where it shows.
+        vec3 d = a_pos - vec3(0.0, u_press.y, 0.0);
+        float push = u_press.x * exp(-dot(d, d) * 22.0) * step(0.0, a_sf.z);
+        col = u_line; a = u_glass * (1.0 + 2.4 * push); grow = (0.3 + s) * (1.0 + 0.45 * push);
+      }
+      // The words stay clear: a point that falls behind them fades out.
+      vec2 at = vec2(gl_Position.x + 1.0, 1.0 - gl_Position.y) * 0.5 * u_res;
+      float keep = 1.0;
+      for (int i = 0; i < ${MAXBOX}; i++) {
+        vec4 b = u_box[i];
+        keep = min(keep, smoothstep(0.0, 6.0, max(max(b.x - at.x, at.x - b.z), max(b.y - at.y, at.y - b.w))));
+      }
+      v_col = vec4(col, min(1.0, a * a_sf.y) * keep * smoothstep(u_melt.x, u_melt.y, gl_Position.y));
+      gl_PointSize = u_size * u_gain * w * grow * (0.8 + 0.4 * abs(a_sf.z));
+    }`;
+  const FS = `
+    precision mediump float;
+    varying vec4 v_col;
+    void main() {
+      vec2 p = gl_PointCoord - 0.5;
+      float m = smoothstep(0.25, 0.08, dot(p, p));
+      gl_FragColor = vec4(v_col.rgb, 1.0) * (v_col.a * m);
+    }`;
+
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  let gl = null, prog, U = {}, cloudBuf, groundBuf, glassBuf, aPos, aSf;
+  function initGL() {
+    gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+    if (!gl) return false;
+    const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+    gl.bindAttribLocation(prog, 0, 'a_pos');
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { gl = null; return false; }
+    gl.useProgram(prog);
+    ['u_rot', 'u_view', 'u_grow', 'u_ink', 'u_line', 'u_dist', 'u_size', 'u_glass', 'u_gain', 'u_melt', 'u_res', 'u_press', 'u_box'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+    aPos = gl.getAttribLocation(prog, 'a_pos'); aSf = gl.getAttribLocation(prog, 'a_sf');
+    gl.enableVertexAttribArray(aPos); gl.enableVertexAttribArray(aSf);
+    cloudBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cloudBuf); gl.bufferData(gl.ARRAY_BUFFER, pts, gl.STATIC_DRAW);
+    groundBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, groundBuf); gl.bufferData(gl.ARRAY_BUFFER, ground.subarray(0, groundN * 6), gl.DYNAMIC_DRAW);
+    glassBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, glassBuf); gl.bufferData(gl.ARRAY_BUFFER, glassPts.subarray(0, glassN * 6), gl.DYNAMIC_DRAW);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.clearColor(0, 0, 0, 0);
+    gl.uniform1f(U.u_dist, DIST);
+    tint();
+    return true;
+  }
+  // The ground's inks, into the point uniforms.
+  function tint() {
+    if (!gl) return;
+    const g = GROUNDS[LOOK.ground].gl;
+    gl.uniform3fv(U.u_ink, rgb(g.ink));
+    gl.uniform3fv(U.u_line, rgb(g.line));
+    gl.uniform1f(U.u_gain, g.gain);
+  }
+  // The fitted framing, into the view uniforms.
+  function look() {
+    gl.uniform4f(U.u_view, 2 * sc / W, 2 * sc / H, 2 * OX / W - 1, 1 - 2 * OY / H);
+    gl.uniform2f(U.u_melt, melt[0], melt[1]);
+    gl.uniform2f(U.u_res, W, H);
+    const B = new Float32Array(MAXBOX * 4).fill(-1e5);
+    boxes.slice(0, MAXBOX).forEach((b, i) => B.set(b, i * 4));
+    gl.uniform4fv(U.u_box, B);
+  }
+  // Points in the shared layout: position, then shade, fade and grain.
+  const bind = buf => {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, 24, 0);
+    gl.vertexAttribPointer(aSf, 3, gl.FLOAT, false, 24, 12);
+  };
+  // After a resample, the hill's points.
+  const upload = () => { gl.bindBuffer(gl.ARRAY_BUFFER, cloudBuf); gl.bufferData(gl.ARRAY_BUFFER, pts, gl.STATIC_DRAW); };
+
+  /* Without WebGL: one still drawing of the finished page, the same points and shading grouped into a few
+     strengths of ink: the plain, the hill, and the glass over it. */
+  function drawFlat(yaw) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const g = GROUNDS[LOOK.ground].gl, bins = [], fl = (1 - melt[0]) * H / 2, fh = (1 - melt[1]) * H / 2;
+    for (let k = 0; k < 16; k++) bins.push(new Path2D());
+    const keepAt = (X, Y) => {
+      let keep = 1;
+      for (const b of boxes) keep = Math.min(keep, smooth(0, 6, Math.max(b[0] - X, X - b[2], b[1] - Y, Y - b[3])));
+      return keep;
+    };
+    for (const [P, n, turn, isGlass] of [[ground, groundN, YAW0, false], [pts, count, yaw, false], [glassPts, glassN, YAW0, true]]) {
+      for (let i = 0, o = 0; i < n; i++, o += 6) {
+        const p = project(P[o], P[o + 1], P[o + 2], turn, pitch), s = P[o + 3];
+        const X = OX + p[0] * sc, Y = OY - p[1] * sc;
+        if (X < -4 || X > W + 4 || Y > fl) continue;
+        const near = clamp01((p[2] - 0.86) * 2.6);
+        const a = (isGlass ? 0.95 : (0.7 + 0.3 * s) * (0.8 + 0.2 * near)) * P[o + 4] * keepAt(X, Y) * smooth(fl, fh, Y);
+        if (a < 0.03) continue;
+        const r = 0.36 * size * g.gain * p[2] * (isGlass ? 0.3 + s : 0.66 + 0.58 * s) * (0.8 + 0.4 * Math.abs(P[o + 5])), path = bins[Math.min(15, a * 16 | 0)];
+        path.moveTo(X * dpr + r, Y * dpr); path.arc(X * dpr, Y * dpr, r, 0, 6.2832);
+      }
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = g.ink;
+    bins.forEach((path, k) => { ctx.globalAlpha = (k + 0.5) / 16; ctx.fill(path); });
+    ctx.globalAlpha = 1;
+  }
+
+  /* Motion: one pass on arrival. The rim of the glass is drawn on the ground, and the frame goes up from it
+     to the crown. The hill rises under it. Last the needle pushes up, fast at first, slower and slower as it
+     nears the glass, and stops just under the crown; the struts that meet there show the push for a moment
+     and settle. After that the page holds still like a printed one, and moves only while someone turns the
+     hill by hand. */
+  const DRAW0 = 100, DRAW = 1000;           // the glass is drawn
+  const BODY0 = 520, BODY = 850;              // the hill rises under it
+  const PUSH0 = 1000, PUSH = 1250, HARD = 5;  // the needle pushes up, and how hard it is slowed
+  const HOLD = 460, COAST = 600;              // the glass settles; and how long a flick coasts
+  const DONE = PUSH0 + PUSH + HOLD;
+  let t0 = 0, raf = 0, rest = false, onScreen = true, missed = false;
+  let turned = 0, held = false, pid = 0, vel = 0, lastX = 0, lastT = 0, coast = null;
+
+  const glassClock = t => { const u = clamp01((t - DRAW0) / DRAW); return u * u * (3 - 2 * u); };
+  const bodyAt = t => 1 - Math.pow(1 - clamp01((t - BODY0) / BODY), 3);
+  const needleAt = t => (1 - Math.exp(-HARD * clamp01((t - PUSH0) / PUSH))) / (1 - Math.exp(-HARD));
+  const pressAt = t => smooth(PUSH0 + 0.35 * PUSH, PUSH0 + 0.8 * PUSH, t) * (1 - smooth(PUSH0 + 0.85 * PUSH, DONE, t));
+
+  function draw(now) {
+    // Once the page has come to rest it stays there, even if less motion is no longer asked for.
+    const t = still || rest || !gl ? DONE : now - t0;
+    rest = t >= DONE;
+    const yaw = YAW0 + turned;
+    if (!gl) { drawFlat(yaw); return; }
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1f(U.u_size, size);
+    gl.uniform1f(U.u_glass, 0);
+    gl.uniform4f(U.u_grow, 1, 1, 9, 1);
+    gl.uniform4f(U.u_rot, Math.cos(YAW0), Math.sin(YAW0), cp, sp);
+    if (groundN) { bind(groundBuf); gl.drawArrays(gl.POINTS, 0, groundN); }
+    // The hill: the body first, then the needle out of the top of it.
+    gl.uniform4f(U.u_rot, Math.cos(yaw), Math.sin(yaw), cp, sp);
+    gl.uniform4f(U.u_grow, bodyAt(t), needleAt(t), NEEDLE * summit[1], smooth(BODY0, BODY0 + 320, t));
+    bind(cloudBuf);
+    gl.drawArrays(gl.POINTS, 0, count);
+    // The glass, in front of it, and still.
+    if (glassN) {
+      gl.uniform4f(U.u_rot, Math.cos(YAW0), Math.sin(YAW0), cp, sp);
+      gl.uniform4f(U.u_grow, 1, 1, 9, 1);
+      gl.uniform2f(U.u_press, pressAt(t), domeH);
+      bind(glassBuf);
+      gl.uniform1f(U.u_glass, 0.95);
+      // The glass is kept in the order it is drawn, so drawing it so far is drawing the first of its points.
+      const T = glassClock(t);
+      let lo = 0, hi = glassN;
+      while (lo < hi) { const m = lo + hi >> 1; if (glassAt[m] <= T) lo = m + 1; else hi = m; }
+      if (lo) gl.drawArrays(gl.POINTS, 0, lo);
+    }
+  }
+
+  // Frames run only while something moves: the arrival, a drag, or the short coast after one.
+  function frame() {
+    raf = 0;
+    // Out of sight nothing is drawn; wake draws the one frame that was missed on return.
+    if (document.hidden || !onScreen) { missed = true; return; }
+    missed = false;
+    const now = performance.now();
+    if (coast) {
+      const u = clamp01((now - coast.t) / COAST);
+      turned = coast.from + coast.v * COAST / 3 * (1 - Math.pow(1 - u, 3));
+      if (u >= 1) coast = null;
+    }
+    draw(now);
+    if (!rest || coast) ask();
+  }
+  const ask = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  // Showing the tab again or scrolling back only finishes what was still moving, or catches up on a turn
+  // made out of sight; a page at rest stays put.
+  const wake = () => { if (!rest || coast || missed) ask(); };
+
+  /* The ground: paper as the page opens, black when the address ends in #black. */
+  function setGround(name) {
+    if (!GROUNDS[name]) return;
+    LOOK.ground = name;
+    paint(); tint();
+    if (pts) draw(performance.now());
+  }
+  addEventListener('hashchange', () => {
+    const L = readLook();
+    if (L.ground !== LOOK.ground) setGround(L.ground);
+  });
+
+  // Where the page leaves the glass little room the hill is drawn smaller, so it gets fewer, wider spaced points
+  // and keeps the open look it has on a large screen.
+  const spacing = () => 0.0094 * Math.min(2.2, Math.pow(Math.max(1, THIN / sc), 0.85));
+  // After a resize has settled, a hill now drawn much smaller or larger gets its points spaced afresh.
+  function regrain() {
+    const r0 = spacing();
+    if (Math.abs(r0 / R0 - 1) < 0.15) return;
+    sample(r0); pick();
+    if (gl) upload();
+    fit(); draw(performance.now());
+  }
+
+  function start() {
+    sample(0.0094);
+    pick();
+    fit();
+    const r0 = spacing();
+    if (r0 > 0.0094 * 1.1) { sample(r0); pick(); }
+    if (!initGL()) {
+      // A canvas that refused WebGL part way cannot hand out a 2D context, so draw on a fresh one.
+      gl = null;
+      const fresh = canvas.cloneNode(false);
+      canvas.replaceWith(fresh);
+      canvas = fresh;
+    }
+    fit();
+    t0 = performance.now();
+    draw(t0);
+    // Resizing clears the canvas, so fit and redraw within the same frame. The first report, at the size
+    // just fitted, needs nothing.
+    let settle = 0;
+    new ResizeObserver(() => {
+      if (page.clientWidth === W && page.clientHeight === H) return;
+      fit(); draw(performance.now());
+      clearTimeout(settle); settle = setTimeout(regrain, 300);
+    }).observe(page);
+    // Moving the window to a screen of another density changes no size, so that is watched for apart.
+    const density = () => {
+      const q = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+      if (!q.addEventListener) return;
+      const moved = () => { q.removeEventListener('change', moved); fit(); draw(performance.now()); density(); };
+      q.addEventListener('change', moved);
+    };
+    density();
+    new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; wake(); }).observe(page);
+    document.addEventListener('visibilitychange', wake);
+    canvas.addEventListener('webglcontextlost', e => e.preventDefault());
+    canvas.addEventListener('webglcontextrestored', () => { initGL(); look(); draw(performance.now()); wake(); });
+    // Asking for less motion part way through finishes the pass at once.
+    if (calm.addEventListener) calm.addEventListener('change', () => { still = calm.matches; if (still) { coast = null; draw(performance.now()); } });
+
+    const inZone = e => {
+      const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      return x >= zone[0] && x <= zone[2] && y >= zone[1] && y <= zone[3];
+    };
+    canvas.addEventListener('pointerdown', e => {
+      // Only the main button turns it, and not with Control held: a right click, or a Control click on a
+      // Mac, opens a menu that can swallow the release. Only a press on the hill itself takes hold.
+      if (e.button || e.ctrlKey || !inZone(e)) return;
+      // One finger turns it; a second one landing while the first still holds is ignored.
+      if (held && e.pointerId !== pid && canvas.hasPointerCapture(pid)) return;
+      held = true; pid = e.pointerId; coast = null; vel = 0; lastX = e.clientX; lastT = e.timeStamp;
+      canvas.setPointerCapture(e.pointerId); canvas.classList.add('held');
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!held) { canvas.classList.toggle('grab', inZone(e)); return; }
+      if (e.pointerId !== pid) return;
+      // A release the page never saw, as when the window lost focus part way, ends the turn at the next move.
+      if (e.pointerType === 'mouse' && !(e.buttons & 1)) return release(e);
+      const dx = (e.clientX - lastX) * 0.006, dt = Math.max(8, e.timeStamp - lastT);
+      turned += dx; vel = 0.7 * vel + 0.3 * dx / dt;
+      lastX = e.clientX; lastT = e.timeStamp;
+      ask();   // one frame per move, so holding still draws nothing
+    });
+    // A flick coasts to a stop well within a second; a drag that ends at rest just stops.
+    const release = e => {
+      if (!held || e.pointerId !== pid) return;
+      held = false; canvas.classList.remove('held');
+      const v = e.type !== 'pointerup' || e.timeStamp - lastT > 90 ? 0 : Math.max(-0.004, Math.min(0.004, vel));
+      if (!still && Math.abs(v) > 1e-4) { coast = { t: performance.now(), from: turned, v }; ask(); }
+    };
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+    canvas.addEventListener('lostpointercapture', release);
+    wake();
+  }
+  // Let the words paint first; the hill takes a moment to compute.
+  requestAnimationFrame(() => setTimeout(start, 0));
+})();
+</script>
 </body>
 </html>
