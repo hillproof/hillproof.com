@@ -6,7 +6,7 @@
 <title>Hillproof | AI Safety and Security Research</title>
 <meta name="description" content="Hillproof studies AI lab auditing, model monitorability and controllability, and safeguards for frontier AI development.">
 <meta name="theme-color" content="#ffffff">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M.42 12.38V11.8L1.44 8.39L4.17 4.9L8 3.92L11.83 4.9L14.56 8.39L15.58 11.8V12.38ZM1.24 11.22L2 8.68 4.53 5.45 8 4.56 11.47 5.45 14 8.68 14.76 11.22ZM8 5.9 11.4 11.22H4.6Z'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke='%23000'%3E%3Cpath stroke-width='1.2' d='M0.7 11.4L2 7.5L4.4 4.5L8 3.1L11.6 4.5L14 7.5L15.3 11.4L13.6 12.15L10.25 12.5L5.75 12.5L2.4 12.15Z'/%3E%3Cpath stroke-width='0.95' d='M2 7.5L8 7.5M8 7.5L14 7.5M8 7.5L4.4 4.5M8 7.5L11.6 4.5M8 7.5L5.75 12.5M8 7.5L10.25 12.5'/%3E%3C/svg%3E">
 <script>
 /* Facets, turned: Dome, with the glass cut into flat panes. The live page as it is, its hairline horizon
    grown into the first scan hill, under a dome of forty flat panes of glass, the simplest dome that can be
@@ -38,7 +38,7 @@ function paint() {
   root.style.colorScheme = css.scheme;
   document.querySelector('meta[name="theme-color"]').content = css.bg;
   document.querySelector('link[rel="icon"]').href = 'data:image/svg+xml,' + encodeURIComponent(
-    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><style>path{fill:#000}@media (prefers-color-scheme:dark){path{fill:#fff}}</style><path fill-rule='evenodd' d='M.42 12.38V11.8L1.44 8.39L4.17 4.9L8 3.92L11.83 4.9L14.56 8.39L15.58 11.8V12.38ZM1.24 11.22L2 8.68 4.53 5.45 8 4.56 11.47 5.45 14 8.68 14.76 11.22ZM8 5.9 11.4 11.22H4.6Z'/></svg>`);
+    `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke-linecap='round' stroke-linejoin='round'><style>path{stroke:#000}@media (prefers-color-scheme:dark){path{stroke:#fff}}</style><path stroke-width='1.2' d='M0.7 11.4L2 7.5L4.4 4.5L8 3.1L11.6 4.5L14 7.5L15.3 11.4L13.6 12.15L10.25 12.5L5.75 12.5L2.4 12.15Z'/><path stroke-width='0.95' d='M2 7.5L8 7.5M8 7.5L14 7.5M8 7.5L4.4 4.5M8 7.5L11.6 4.5M8 7.5L5.75 12.5M8 7.5L10.25 12.5'/></svg>`);
 }
 Object.assign(LOOK, readLook());
 paint();
@@ -59,20 +59,22 @@ body{
 }
 ::selection{background:var(--sel-bg);color:var(--sel-fg)}
 
-/* The live page, set exactly as it is. */
+/* The words and the glass stand on one line, between two equal margins. --m is that margin; on a very wide
+   screen it grows so the two stay together in the middle. */
 .page{
+  --m:max(clamp(24px,7vw,128px),calc((100vw - 1296px) / 2));
   position:relative;
   display:flex;
   flex-direction:column;
   min-height:100vh;
   min-height:100svh;
-  padding-block:48px clamp(48px,23vh,240px);
+  padding-block:48px max(48px,34vh);
   overflow:hidden;
 }
 main{
   position:relative;
   z-index:1;
-  width:min(52rem,calc(100% - clamp(80px,28vw,400px)));
+  width:min(38rem,calc(100% - 2 * var(--m)));
   margin:auto auto 0;
   pointer-events:none;  /* the empty part of the block lets a press through to the hill behind it */
 }
@@ -80,7 +82,7 @@ main>*{pointer-events:auto}
 h1{
   max-width:27em;
   margin:0;
-  font-size:clamp(20px,2vw,26px);
+  font-size:clamp(21px,2vw,28px);
   font-weight:400;
   line-height:1.2;
   letter-spacing:-.015em;
@@ -105,20 +107,30 @@ p{
 }
 .contact:hover{border-bottom-color:var(--text)}
 .contact:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
-/* Where the hairline and the drawn peak stood: the same room, now the line the glass stands on. */
-.horizon{flex:none;margin-top:clamp(18px,3.5vh,32px);height:calc(clamp(96px,16vw,176px) * 64 / 176)}
+/* The room between the words and the line they stand over. */
+.horizon{flex:none;height:clamp(24px,3.6vh,34px)}
 
 /* The hill and its glass, behind the words, across the whole page. */
 .hill{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
 .hill.grab{cursor:grab}
 .hill.held{cursor:grabbing}
 
-/* Where there is no room beside the words the glass stands under them, so the line's room grows to hold it. */
-@media (max-width:1240px){
-  .horizon{height:clamp(150px,30vw,300px)}
+/* Beside the glass the words keep to the left margin. */
+@media (min-width:1101px){
+  main{width:min(38rem,45vw);margin-left:var(--m)}
 }
+/* Where there is no room beside the words the glass stands under them, so the line's room grows to hold it. */
+@media (max-width:1100px){
+  .page{padding-bottom:clamp(48px,23vh,240px)}
+  .horizon{margin-top:clamp(18px,3.5vh,32px);height:clamp(150px,30vw,300px)}
+}
+/* On a tall page the two sit nearer the middle. */
+@media (max-width:1100px) and (min-height:900px){
+  .page{padding-bottom:30vh}
+}
+/* On a phone, as much room under the glass as over the words. */
 @media (max-width:600px){
-  .page{padding-bottom:clamp(130px,19vh,170px)}
+  .page{padding-bottom:clamp(130px,calc(50vh - 207px),260px);padding-bottom:clamp(130px,calc(50svh - 207px),260px)}
   .horizon{height:clamp(150px,50vw,230px)}
 }
 </style>
@@ -127,8 +139,8 @@ p{
 <div class="page">
   <canvas class="hill" role="img" aria-label="A hill of points stands on the plain under a dome of flat glass panes. The thin needle at its summit reaches almost to the crown of the dome, where five struts meet, and stops there."></canvas>
   <main>
-    <h1>Hillproof is an AI safety and security research organization</h1>
-    <p>As AI takes on more of the work of building itself, independent oversight depends on verifying what happens inside labs and whether their safeguards work. We study the reliability and automation of AI lab audits, factors affecting our ability to monitor and control models, and whether limits on the pace of development hold up under pressure.</p>
+    <h1>Hillproof is an AI safety research organization focused on auditing AI labs</h1>
+    <p>As AI takes on more of the work of building itself, it takes on the work of checking itself too, because labs now produce more than people can review. We build evaluations for both: the AI that trains its successor, and the AI trusted to audit it.</p>
     <p class="goal">Our goal is to keep frontier AI development under meaningful human control.</p>
     <a class="contact" href="mailto:hello@hillproof.com">hello@hillproof.com</a>
   </main>
@@ -149,7 +161,9 @@ p{
   const PITCH = 17, PITCH_TALL = 21;   // how far the view looks down, in degrees: on a wide screen, and on a phone held upright
   const LEAN = 0.18;                   // how much the glass prefers its own place along the line to a little more room
   const PAD_X = 2.2, PAD_Y = 1.25;     // the margin around each line of words that the hill keeps clear of, in ems
-  const TALLEST = 0.36, WIDEST = 600;  // the glass's greatest height, as a share of the screen's, and its greatest width in pixels
+  const TALLEST = 0.36, WIDEST = 640;  // the glass's greatest height, as a share of the screen's, and its greatest width in pixels
+  const BESIDE = 1100;                 // on a page wider than this the glass stands beside the words; narrower, under them
+  const GUTTER = [56, 0.06, 96];       // the clear room between the words and the glass: least, share of the page's width, most
   const THIN = 300;                    // drawn smaller than this, the hill gets fewer, wider spaced points
 
   /* The glass, set by eye. */
@@ -606,7 +620,17 @@ p{
     };
     // Try it all along the line and keep the place with the most room. Beside the words it leans away from
     // them, toward the edge of the page; under them it leans toward the middle.
-    const sMax = Math.min(TALLEST * H / v1, WIDEST / (u1 - u0)), own = W > 1240 ? W : W / 2;
+    // Beside the words the glass has a room of its own: from a gutter past the longest line to the far margin,
+    // which is as wide as the margin the words keep on their side.
+    let sMax = Math.min(TALLEST * H / v1, WIDEST / (u1 - u0)), own = W / 2, stage = null;
+    if (W > BESIDE) {
+      const m = words.getBoundingClientRect().left - top.left;
+      let right = 0;
+      for (const b of boxes) right = Math.max(right, b[2] - PAD_X * em);
+      const gut = Math.max(GUTTER[0], Math.min(GUTTER[2], GUTTER[1] * W));
+      stage = [right + gut, W - m];
+      sMax = Math.min(sMax, (stage[1] - stage[0]) / (u1 - u0));
+    }
     const room = cx => {
       let lo = 0, hi = sMax;
       if (clear(hi, cx)) return hi;
@@ -615,9 +639,16 @@ p{
     };
     let best = [-1, 0, own];
     const tryAt = cx => { const r = room(cx), worth = r * (1 - LEAN * Math.abs(cx - own) / W); if (worth > best[0]) best = [worth, r, cx]; };
-    for (let k = 0; k <= 60; k++) tryAt(W * k / 60);
-    const near = best[2];
-    for (let k = -12; k <= 12; k++) tryAt(near + k * W / 720);
+    if (stage) {
+      // In the middle of its room, as large as the room allows.
+      const mid = (stage[0] + stage[1]) / 2, r = room(mid - (u0 + u1) / 2 * sMax);
+      best = [r, r, mid - (u0 + u1) / 2 * r];
+    }
+    if (best[1] < 1) {
+      for (let k = 0; k <= 60; k++) tryAt(W * k / 60);
+      const near = best[2];
+      for (let k = -12; k <= 12; k++) tryAt(near + k * W / 720);
+    }
     sc = Math.max(1, best[1]);
     OX = best[2]; OY = oy;
 
