@@ -68,7 +68,7 @@ body{
   flex-direction:column;
   min-height:100vh;
   min-height:100svh;
-  padding-block:max(48px,min(var(--m),11vh)) max(48px,34vh);
+  padding-block:clamp(48px,calc(24vh - 62px),190px) max(48px,34vh);
   overflow:hidden;
 }
 main{
@@ -128,7 +128,7 @@ p{
 }
 /* On a narrower page the glass stands under the words, so the line's room grows to hold it. */
 @media (max-width:1100px){
-  .page{padding-block:clamp(48px,6vh,72px) clamp(48px,23vh,240px)}
+  .page{padding-block:clamp(48px,calc(22vh - 110px),96px) clamp(48px,23vh,240px)}
   .horizon{margin-top:clamp(28px,5.5vh,56px);height:clamp(150px,min(30vw,36vh),300px)}
 }
 /* On a tall page the glass sits nearer the middle. */
