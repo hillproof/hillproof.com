@@ -824,10 +824,10 @@ p{
      and all, as one, and the ends of the line follow them in. As the hill takes shape the rim of the glass is drawn
      on the ground around it, and the frame goes up from it to the crown. After that the page holds still like a
      printed one, and moves only while someone turns the hill by hand. */
-  const SHOW0 = 150, SHOW = 1750;    // the points come into view, from the left of the page to the right
-  const RUN0 = 1250, RUN = 3000;     // they draw in and rise into the hill
-  const DRAW0 = 2700, DRAW = 2000;   // the glass is drawn around it
-  const COAST = 600;                  // how long a flick coasts
+  const SHOW0 = 60, SHOW = 740;      // the points come into view, from the left of the page to the right
+  const RUN0 = 530, RUN = 1270;      // they draw in and rise into the hill
+  const DRAW0 = 1150, DRAW = 850;    // the glass is drawn around it
+  const COAST = 250;                // how long a flick coasts
   const DONE = Math.max(RUN0 + RUN, DRAW0 + DRAW);
   let t0 = 0, raf = 0, rest = false, onScreen = true, missed = false;
   let turned = 0, held = false, pid = 0, vel = 0, lastX = 0, lastT = 0, coast = null;
