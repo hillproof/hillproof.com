@@ -158,7 +158,7 @@ p{
   let still = calm.matches;
 
   /* How the hill sits on the page, set by eye. */
-  const PITCH = 17, PITCH_TALL = 21;   // how far the view looks down, in degrees: on a wide screen, and on a phone held upright
+  const PITCH = 12, PITCH_TALL = 15;   // how far the view looks down, in degrees: on a wide screen, and on a phone held upright
   const LEAN = 0.18;                   // how much the glass prefers its own place along the line to a little more room
   const PAD_X = 2.2, PAD_Y = 1.25;     // the margin around each line of words that the hill keeps clear of, in ems
   const TALLEST = 0.36, WIDEST = 640;  // the glass's greatest height, as a share of the screen's, and its greatest width in pixels
@@ -292,8 +292,8 @@ p{
     return (g[k] * (1 - u) + g[k + 1] * u) * (1 - v) + (g[k + G] * (1 - u) + g[k + G + 1] * u) * v;
   };
   const heightAt = (x, z) => heightOf(grid, x, z);
-  // The hill thins out toward its foot and is gone well inside the glass.
-  const edgeFade = (x, z, y) => (1 - smooth(0.36, DOME_A - 0.14, Math.hypot(x, z))) * (0.22 + 0.78 * smooth(0.02, 0.34, y));
+  // The lower slopes thin into the stippled ground before they reach the rim.
+  const edgeFade = (x, z, y) => (1 - smooth(0.52, FOOT_R, Math.hypot(x, z))) * (0.34 + 0.66 * smooth(0.02, 0.28, y));
 
   /* Where the points stand on the ground. */
   let px = [], pz = [], pr, LX = 0, LY = 1, LZ = 0, R0 = 0.0094;
@@ -341,7 +341,13 @@ p{
     const T = firstHill();
     if (!built) {
       built = new Float32Array(G * G);
-      for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) built[j * G + i] = T.relief(-EXT + i * CELL, -EXT + j * CELL) * T.lift;
+      for (let j = 0; j < G; j++) {
+        for (let i = 0; i < G; i++) {
+          const x = -EXT + i * CELL, z = -EXT + j * CELL;
+          const rise = 1 - smooth(0.44, FOOT_R - 0.03, Math.hypot(x, z));
+          built[j * G + i] = Math.max(0, T.relief(x, z)) * T.lift * rise;
+        }
+      }
     }
     grid = built;
     let top = -1, topK = 0;
@@ -382,7 +388,7 @@ p{
   const FOOT = 0.8;                       // how far along the line the foot of the glass spreads
   const FAR = 0.3;                        // by the glass, the share of scattered points that fall beyond the line
   const FAR0 = 0.01, FAR1 = 0.22;         // how deep the far ground runs: out along the line, and at the foot
-  const NEAR0 = 0.1, NEAR1 = 0.16;        // and the near ground
+  const NEAR0 = 0.1, NEAR1 = 0.38;        // and the near ground
   const NEAR_FALL = 2.2;                  // how quickly the near ground thins as it comes toward you
   const GROUND_INK = 0.9;                 // the weight of the line
   const ground = new Float32Array(GROUND_MAX * 6);
@@ -395,9 +401,10 @@ p{
     const c = Math.cos(YAW0), s = Math.sin(YAW0);
     seed = 4242;
     let k = 0;
-    // The line itself runs right up to the glass; the scattered ground keeps clear of its foot.
+    // The line stops at the glass. The ground speckles continue across the rim toward the slopes.
     const put = (u, v, fade, shade, hair) => {
-      const x = u * c - v * s, z = u * s + v * c, r = Math.hypot(x, z), f = fade * (hair ? smooth(FOOT_R, FOOT_R + 0.012, r) : smooth(FOOT_R + 0.02, FOOT_R + 0.5, r));
+      const x = u * c - v * s, z = u * s + v * c, r = Math.hypot(x, z);
+      const f = fade * (hair ? smooth(FOOT_R, FOOT_R + 0.012, r) : smooth(FOOT_R - 0.28, FOOT_R + 0.33, r));
       if (f < 0.02 || k >= GROUND_MAX) return;
       const o = k * 6;
       ground[o] = x; ground[o + 1] = 0.005 * (1 + noise(7 * x + 3.3, 7 * z + 1.1)); ground[o + 2] = z;
