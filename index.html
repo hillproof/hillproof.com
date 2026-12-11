@@ -12,9 +12,8 @@
    grown into the first scan hill, under a dome of forty flat panes of glass, the simplest dome that can be
    built, turned so that a clear pane stands in front of the needle, with a small hub wherever struts meet.
    The page opens with only its words. Points come into view from left to right, the hill's points gather off the
-   plain and rise into the hill, and the frame goes up around it from the ground to the crown. After that nothing moves unless
-   you turn the hill by hand, and it turns inside the glass. The page opens on paper; with #black at the end
-   of the address it shows on black.
+   plain and rise into the hill, and the frame goes up around it from the ground to the crown. The scene
+   then rests. The page opens on paper and shows on black with #black at the end of the address.
    css: page colors. gl: the hill's points, the glass, and point weight. */
 const GROUNDS = {
   paper: {
@@ -76,9 +75,7 @@ main{
   z-index:1;
   width:min(38rem,calc(100% - 2 * var(--m)));
   margin:0 auto auto;
-  pointer-events:none;  /* the empty part of the block lets a press through to the hill behind it */
 }
-main>*{pointer-events:auto}
 h1{
   max-width:27em;
   margin:0;
@@ -111,9 +108,7 @@ p{
 .horizon{flex:none;height:clamp(36px,5.6vh,60px)}
 
 /* The hill and its glass, behind the words, across the whole page. */
-.hill{position:absolute;left:0;top:0;width:100%;height:100%;display:block;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
-.hill.grab{cursor:grab}
-.hill.held{cursor:grabbing}
+.hill{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}
 
 /* On a wide page the words keep to the left margin and the glass stands to the right. */
 @media (min-width:1101px){
@@ -381,7 +376,7 @@ p{
 
   /* The horizon: the live page's hairline, now drawn in the same points. It runs from the glass out to both
      edges of the page, a fine line where the plain meets the sky with a little of the near ground scattered
-     below it. It meets the glass at its widest, on either side, and stays put when the hill turns. */
+     below it. It meets the glass at its widest, on either side. */
   const GROUND_MAX = 4000;
   const HAIR_GAP = 3.2;                   // pixels between points along the line
   const SCATTER = 0.7;                    // points scattered by it, for each pixel of its length
@@ -428,7 +423,7 @@ p{
 
   /* The glass: a dome of flat panes standing on the plain, over the hill. Only its struts are drawn, and the
      hubs where they meet: firm where two panes that face you meet, firmest along its outline, faint where
-     they are seen through the glass. It does not turn; the hill turns inside it. */
+     they are seen through the glass. */
   const GLASS_MAX = 30000;
   const glassPts = new Float32Array(GLASS_MAX * 6);   // position, weight, fade, grain, in the order the glass is drawn on arrival
   const glassAt = new Float32Array(GLASS_MAX);        // when each point is drawn, from 0 to 1 of the time the glass takes
@@ -478,8 +473,7 @@ p{
     }
     return (framed = { faces, edges: [...edges.values()] });
   }
-  // How high the frame stands over each distance from its middle, at its lowest all the way round, for a frame
-  // of height and width one. The hill turns inside the glass, so it has to fit whichever way it faces.
+  // The minimum height of the frame at each radius, for a frame of height and width one.
   let under = null;
   function clearance() {
     if (under) return under;
@@ -519,7 +513,7 @@ p{
     const along = (curve, gap, weight, alphaAt, at) => {
       let run = 0, next = gap * 0.5, last = null;
       curve.forEach((p, i) => {
-        const q = project(p[0] * c - p[2] * s, p[1], p[0] * s + p[2] * c, YAW0, pitch), X = q[0] * sc, Y = q[1] * sc;
+        const q = project(p[0] * c - p[2] * s, p[1], p[0] * s + p[2] * c, pitch), X = q[0] * sc, Y = q[1] * sc;
         if (last) {
           const d = Math.hypot(X - last[3], Y - last[4]);
           while (run + d >= next) {
@@ -573,10 +567,10 @@ p{
   /* Fitting the glass to the page. It stands on the line where the hairline ran, as large as it can be without
      reaching the words or the edges of the page, and the hill takes its size from the glass. */
   let W = 0, H = 0, dpr = 1, pitch = 0.3, size = 3, sc = 1, OX = 0, OY = 0;
-  let melt = [-1, -0.9], zone = [0, 0, 0, 0], boxes = [];
+  let melt = [-1, -0.9], boxes = [];
   const MAXBOX = 24;
-  function project(x, y, z, yaw, pit) {
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit);
+  function project(x, y, z, pit) {
+    const cy = Math.cos(YAW0), sy = Math.sin(YAW0), cp = Math.cos(pit), sp = Math.sin(pit);
     const xr = x * cy + z * sy, zr = z * cy - x * sy, yv = y * cp - zr * sp, w = DIST / (DIST - (y * sp + zr * cp));
     return [xr * w, yv * w, w];
   }
@@ -610,7 +604,7 @@ p{
     const fadeH = Math.min(36, 0.5 * (floor - base));
     // The glass as seen, in hill units.
     const c0 = Math.cos(YAW0), s0 = Math.sin(YAW0), O = [];
-    const seenAt = p => project(p[0] * c0 - p[2] * s0, p[1], p[0] * s0 + p[2] * c0, YAW0, pitch);
+    const seenAt = p => project(p[0] * c0 - p[2] * s0, p[1], p[0] * s0 + p[2] * c0, pitch);
     for (const p of bounds(pitch)) O.push(seenAt(p));
     let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
     for (const q of O) { if (q[0] < u0) u0 = q[0]; if (q[0] > u1) u1 = q[0]; if (q[1] < v0) v0 = q[1]; if (q[1] > v1) v1 = q[1]; }
@@ -666,8 +660,6 @@ p{
     glass();
     size = dpr * Math.min(2.6, Math.max(1.5, 1.0 + sc * 0.0017));
 
-    // Where a drag can take hold: anywhere on the glass.
-    zone = [Math.max(0, OX + u0 * sc - 8), Math.max(0, OY - v1 * sc - 8), Math.min(W, OX + u1 * sc + 8), Math.min(floor, OY - v0 * sc + 8)];
     if (gl) look();
   }
 
@@ -789,7 +781,7 @@ p{
 
   /* Without WebGL: one still drawing of the finished page, the same points and shading grouped into a few
      strengths of ink: the plain, the hill, and the glass over it. */
-  function drawFlat(yaw) {
+  function drawFlat() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const g = GROUNDS[LOOK.ground].gl, bins = [], fl = (1 - melt[0]) * H / 2, fh = (1 - melt[1]) * H / 2;
@@ -799,9 +791,9 @@ p{
       for (const b of boxes) keep = Math.min(keep, smooth(0, 6, Math.max(b[0] - X, X - b[2], b[1] - Y, Y - b[3])));
       return keep;
     };
-    for (const [P, n, turn, isGlass] of [[ground, groundN, YAW0, false], [pts, count, yaw, false], [glassPts, glassN, YAW0, true]]) {
+    for (const [P, n, isGlass] of [[ground, groundN, false], [pts, count, false], [glassPts, glassN, true]]) {
       for (let i = 0, o = 0; i < n; i++, o += 6) {
-        const p = project(P[o], P[o + 1], P[o + 2], turn, pitch), s = P[o + 3];
+        const p = project(P[o], P[o + 1], P[o + 2], pitch), s = P[o + 3];
         const X = OX + p[0] * sc, Y = OY - p[1] * sc;
         if (X < -4 || X > W + 4 || Y > fl) continue;
         const near = clamp01((p[2] - 0.86) * 2.6);
@@ -822,15 +814,12 @@ p{
      and the points come into view one by one as it passes: first the line on the ground, under the words, then the
      hill's points, lying along the plain where the glass will stand. They draw in and rise into the hill, needle
      and all, as one, and the ends of the line follow them in. As the hill takes shape the rim of the glass is drawn
-     on the ground around it, and the frame goes up from it to the crown. After that the page holds still like a
-     printed one, and moves only while someone turns the hill by hand. */
+     on the ground around it, and the frame goes up from it to the crown. The drawing then rests. */
   const SHOW0 = 60, SHOW = 740;      // the points come into view, from the left of the page to the right
   const RUN0 = 530, RUN = 1270;      // they draw in and rise into the hill
   const DRAW0 = 1150, DRAW = 850;    // the glass is drawn around it
-  const COAST = 250;                // how long a flick coasts
   const DONE = Math.max(RUN0 + RUN, DRAW0 + DRAW);
-  let t0 = 0, raf = 0, rest = false, onScreen = true, missed = false;
-  let turned = 0, held = false, pid = 0, vel = 0, lastX = 0, lastT = 0, coast = null;
+  let t0 = 0, raf = 0, rest = false, onScreen = true;
 
   const glassClock = t => { const u = clamp01((t - DRAW0) / DRAW); return u * u * (3 - 2 * u); };
   const shownAt = t => clamp01((t - SHOW0) / SHOW);
@@ -842,8 +831,7 @@ p{
     // Once the page has come to rest it stays there, even if less motion is no longer asked for.
     const t = still || rest || !gl ? DONE : now - t0;
     rest = t >= DONE;
-    const yaw = YAW0 + turned;
-    if (!gl) { drawFlat(yaw); return; }
+    if (!gl) { drawFlat(); return; }
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -857,14 +845,12 @@ p{
     // The hill: its points come in off the plain and rise into their places.
     gl.uniform1f(U.u_reach, -9);
     gl.uniform3f(U.u_fly, runAt(t), DOME_A, summit[1]);
-    gl.uniform4f(U.u_rot, Math.cos(yaw), Math.sin(yaw), cp, sp);
     bind(cloudBuf);
     gl.drawArrays(gl.POINTS, 0, count);
     // The glass, in front of it, and still.
     if (glassN) {
       gl.uniform1f(U.u_seen, 1);
       gl.uniform3f(U.u_fly, 1, 0, 1);
-      gl.uniform4f(U.u_rot, Math.cos(YAW0), Math.sin(YAW0), cp, sp);
       bind(glassBuf);
       gl.uniform1f(U.u_glass, 0.95);
       // The glass is kept in the order it is drawn, so drawing it so far is drawing the first of its points.
@@ -875,25 +861,16 @@ p{
     }
   }
 
-  // Frames run only while something moves: the arrival, a drag, or the short coast after one.
+  // Draw frames only during the opening and while the page is visible.
   function frame() {
     raf = 0;
-    // Out of sight nothing is drawn; wake draws the one frame that was missed on return.
-    if (document.hidden || !onScreen) { missed = true; return; }
-    missed = false;
-    const now = performance.now();
-    if (coast) {
-      const u = clamp01((now - coast.t) / COAST);
-      turned = coast.from + coast.v * COAST / 3 * (1 - Math.pow(1 - u, 3));
-      if (u >= 1) coast = null;
-    }
-    draw(now);
-    if (!rest || coast) ask();
+    if (rest || !onScreen || document.hidden) return;
+    draw(performance.now());
+    wake();
   }
-  const ask = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  // Showing the tab again or scrolling back only finishes what was still moving, or catches up on a turn
-  // made out of sight; a page at rest stays put.
-  const wake = () => { if (!rest || coast || missed) ask(); };
+  function wake() {
+    if (!raf && !rest && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
+  }
 
   /* The ground: paper as the page opens, black when the address ends in #black. */
   function setGround(name) {
@@ -956,41 +933,8 @@ p{
     canvas.addEventListener('webglcontextlost', e => e.preventDefault());
     canvas.addEventListener('webglcontextrestored', () => { initGL(); look(); draw(performance.now()); wake(); });
     // Asking for less motion part way through finishes the pass at once.
-    if (calm.addEventListener) calm.addEventListener('change', () => { still = calm.matches; if (still) { coast = null; draw(performance.now()); } });
+    if (calm.addEventListener) calm.addEventListener('change', () => { still = calm.matches; if (still) draw(performance.now()); });
 
-    const inZone = e => {
-      const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-      return x >= zone[0] && x <= zone[2] && y >= zone[1] && y <= zone[3];
-    };
-    canvas.addEventListener('pointerdown', e => {
-      // Only the main button turns it, and not with Control held: a right click, or a Control click on a
-      // Mac, opens a menu that can swallow the release. Only a press on the hill itself takes hold.
-      if (e.button || e.ctrlKey || !inZone(e)) return;
-      // One finger turns it; a second one landing while the first still holds is ignored.
-      if (held && e.pointerId !== pid && canvas.hasPointerCapture(pid)) return;
-      held = true; pid = e.pointerId; coast = null; vel = 0; lastX = e.clientX; lastT = e.timeStamp;
-      canvas.setPointerCapture(e.pointerId); canvas.classList.add('held');
-    });
-    canvas.addEventListener('pointermove', e => {
-      if (!held) { canvas.classList.toggle('grab', inZone(e)); return; }
-      if (e.pointerId !== pid) return;
-      // A release the page never saw, as when the window lost focus part way, ends the turn at the next move.
-      if (e.pointerType === 'mouse' && !(e.buttons & 1)) return release(e);
-      const dx = (e.clientX - lastX) * 0.006, dt = Math.max(8, e.timeStamp - lastT);
-      turned += dx; vel = 0.7 * vel + 0.3 * dx / dt;
-      lastX = e.clientX; lastT = e.timeStamp;
-      ask();   // one frame per move, so holding still draws nothing
-    });
-    // A flick coasts to a stop well within a second; a drag that ends at rest just stops.
-    const release = e => {
-      if (!held || e.pointerId !== pid) return;
-      held = false; canvas.classList.remove('held');
-      const v = e.type !== 'pointerup' || e.timeStamp - lastT > 90 ? 0 : Math.max(-0.004, Math.min(0.004, vel));
-      if (!still && Math.abs(v) > 1e-4) { coast = { t: performance.now(), from: turned, v }; ask(); }
-    };
-    canvas.addEventListener('pointerup', release);
-    canvas.addEventListener('pointercancel', release);
-    canvas.addEventListener('lostpointercapture', release);
     wake();
   }
   // Let the words paint first; the hill takes a moment to compute.
