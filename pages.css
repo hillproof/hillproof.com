@@ -1,9 +1,9 @@
-/* The About and Research pages: the homepage's type, colors and margins, without the hill. */
+/* The About and Research pages: the homepage's type and colors, in one centered column. */
 :root{--text:#000;--quiet:#5a5a55;--line:rgba(0,0,0,.3)}
 *,*::before,*::after{box-sizing:border-box}
 html{background:#fff;color:var(--text)}
 body{
-  --m:max(clamp(24px,7vw,128px),calc((100vw - 1296px) / 2));
+  --m:max(clamp(24px,7vw,128px),calc((100vw - 40rem) / 2));
   margin:0;
   padding:clamp(28px,5vh,48px) var(--m) clamp(64px,12vh,120px);
   font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;
@@ -19,7 +19,7 @@ nav{display:flex;gap:24px}
 nav a{border-bottom-color:transparent}
 nav a:first-child{margin-right:auto;font-weight:700}
 nav [aria-current]{border-bottom-color:var(--text)}
-main{max-width:38rem;margin-top:clamp(56px,12vh,120px)}
+main{margin-top:clamp(56px,12vh,120px)}
 h1{margin:0;font-size:clamp(20px,2vw,26px);font-weight:400;line-height:1.25;letter-spacing:-.015em;text-wrap:balance}
 h2{margin:56px 0 0;color:var(--quiet);font-size:14px;font-weight:400}
 h3{margin:20px 0 0;font-size:16px;font-weight:700;line-height:1.35;text-wrap:balance}
@@ -38,13 +38,3 @@ h3 + p{margin-top:4px}
 @media (max-width:520px){.people{grid-template-columns:minmax(0,1fr)}}
 .team{grid-template-columns:repeat(2,minmax(0,168px));gap:36px}
 @media (max-width:520px){.team{gap:22px}.team h3{font-size:14.5px;white-space:nowrap}}
-
-/* About on a wide screen: words on the left, the team beside them, everything on the same three columns. */
-@media (min-width:1000px){
-  .wide,.wide section:nth-child(3) .people{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) max(36%,356px);column-gap:48px}
-  .wide{max-width:none;row-gap:72px;align-items:first baseline}
-  .wide section:nth-child(1),.wide section:nth-child(4){grid-column:1 / 3;max-width:38rem}
-  .wide section:nth-child(3){grid-column:1 / -1}
-  .wide h2{margin-top:0}
-  .wide .team{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
