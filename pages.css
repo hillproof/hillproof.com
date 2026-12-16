@@ -38,3 +38,13 @@ h3 + p{margin-top:4px}
 @media (max-width:520px){.people{grid-template-columns:minmax(0,1fr)}}
 .team{grid-template-columns:repeat(2,minmax(0,168px));gap:36px}
 @media (max-width:520px){.team{gap:22px}.team h3{font-size:14.5px;white-space:nowrap}}
+
+/* About on a wide screen: words on the left, the team beside them, everything on the same three columns. */
+@media (min-width:1000px){
+  .wide,.wide section:nth-child(3) .people{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) max(36%,356px);column-gap:48px}
+  .wide{max-width:none;row-gap:72px;align-items:first baseline}
+  .wide section:nth-child(1),.wide section:nth-child(4){grid-column:1 / 3;max-width:38rem}
+  .wide section:nth-child(3){grid-column:1 / -1}
+  .wide h2{margin-top:0}
+  .wide .team{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
