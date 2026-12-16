@@ -102,6 +102,7 @@ p{
   font-size:13px;
   text-decoration:none;
 }
+nav{display:flex;gap:20px}
 .contact:hover{border-bottom-color:var(--text)}
 .contact:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 /* The line runs along the bottom of this box, and its height is the least room kept between the words and the line. */
@@ -137,7 +138,11 @@ p{
     <h1><b>Hillproof</b> is an AI safety and security research organization</h1>
     <p>As AI takes on more of the work of building itself, independent oversight depends on verifying what happens inside labs and whether their safeguards work. We study the reliability and automation of AI lab audits, factors affecting our ability to monitor and control models, and whether limits on the pace of development hold up under pressure.</p>
     <p class="goal">Our goal is to keep frontier AI development under meaningful human control.</p>
-    <a class="contact" href="mailto:hello@hillproof.com">hello@hillproof.com</a>
+    <nav>
+      <a class="contact" href="/about/">About</a>
+      <a class="contact" href="/research/">Research</a>
+      <a class="contact" href="mailto:hello@hillproof.com">hello@hillproof.com</a>
+    </nav>
   </main>
   <div class="horizon" aria-hidden="true"></div>
 </div>
